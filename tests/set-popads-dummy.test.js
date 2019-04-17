@@ -1,6 +1,8 @@
 /* global QUnit, sinon */
 /* eslint-disable no-eval */
 
+import { clearProperties } from './helpers';
+
 const { test, module, testDone } = QUnit;
 const name = 'set-popads-dummy';
 
@@ -19,12 +21,6 @@ const runScriptlet = (name) => {
     };
     const resultString = window.scriptlets.invoke(params);
     evalWrapper(resultString);
-};
-
-const clearProperties = (...props) => {
-    props.forEach((prop) => {
-        delete window[prop];
-    });
 };
 
 const popAdsProp = 'PopAds';
@@ -55,9 +51,11 @@ test('ag and ubo aliases work', (assert) => {
     const stub = sinon.stub(Object, 'defineProperties').callsFake((obj, props) => props);
     runScriptlet(name);
     assert.ok(stub.calledOnce, 'Object.defineProperties called once');
+    assert.ok(stub.calledWith(window), 'Object.defineProperties called with window object');
 
     runScriptlet('popads-dummy.js');
     assert.ok(stub.calledTwice, 'Object.defineProperties called twice');
+    assert.ok(stub.calledWith(window), 'Object.defineProperties called with window object');
 
     stub.restore();
 });
