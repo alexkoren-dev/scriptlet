@@ -8,7 +8,7 @@ const nativeSetInterval = window.setInterval;
 
 const afterEach = () => {
     window.setInterval = nativeSetInterval;
-    clearGlobalProps('hit', '__debugScriptlets', 'intervalValue');
+    clearGlobalProps('hit', '__debugScriptlets', 'intervalValue', 'someKey');
 };
 
 module(name, { afterEach });
