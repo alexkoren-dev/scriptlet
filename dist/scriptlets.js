@@ -1,7 +1,7 @@
 
 /**
  * AdGuard Scriptlets
- * Version 1.4.6
+ * Version 1.4.25
  */
 
 (function () {
@@ -1465,11 +1465,10 @@
      *
      * **Syntax**
      * ```
-     * example.org#%#//scriptlet('abort-on-property-read', property[, stack])
+     * example.org#%#//scriptlet('abort-on-property-read', property)
      * ```
      *
      * - `property` - required, path to a property (joined with `.` if needed). The property must be attached to `window`
-     * - `stack` - optional, string or regular expression that must match the current function call stack trace
      *
      * **Examples**
      * ```
@@ -1478,16 +1477,13 @@
      *
      * ! Aborts script when it tries to access `navigator.language`
      * example.org#%#//scriptlet('abort-on-property-read', 'navigator.language')
-     *
-     * ! Aborts script when it tries to access `window.adblock` and it's error stack trace contains `test.js`
-     * example.org#%#//scriptlet('abort-on-property-read', 'adblock', 'test.js')
      * ```
      */
 
     /* eslint-enable max-len */
 
-    function abortOnPropertyRead(source, property, stack) {
-      if (!property || !matchStackTrace(stack, new Error().stack)) {
+    function abortOnPropertyRead(source, property) {
+      if (!property) {
         return;
       }
 
@@ -1533,7 +1529,7 @@
     }
     abortOnPropertyRead.names = ['abort-on-property-read', // aliases are needed for matching the related scriptlet converted into our syntax
     'abort-on-property-read.js', 'ubo-abort-on-property-read.js', 'aopr.js', 'ubo-aopr.js', 'ubo-abort-on-property-read', 'ubo-aopr', 'abp-abort-on-property-read'];
-    abortOnPropertyRead.injections = [randomId, toRegExp, setPropertyAccess, getPropertyInChain, createOnErrorHandler, hit, matchStackTrace];
+    abortOnPropertyRead.injections = [randomId, setPropertyAccess, getPropertyInChain, createOnErrorHandler, hit];
 
     /* eslint-disable max-len */
 
@@ -1551,26 +1547,22 @@
      *
      * **Syntax**
      * ```
-     * example.org#%#//scriptlet('abort-on-property-write', property[, stack])
+     * example.org#%#//scriptlet('abort-on-property-write', property)
      * ```
      *
      * - `property` - required, path to a property (joined with `.` if needed). The property must be attached to `window`
-     * - `stack` - optional, string or regular expression that must match the current function call stack trace
      *
      * **Examples**
      * ```
      * ! Aborts script when it tries to set `window.adblock` value
      * example.org#%#//scriptlet('abort-on-property-write', 'adblock')
-     *
-     * ! Aborts script when it tries to set `window.adblock` value and it's error stack trace contains `checking.js`
-     * example.org#%#//scriptlet('abort-on-property-write', 'adblock', 'checking.js')
      * ```
      */
 
     /* eslint-enable max-len */
 
-    function abortOnPropertyWrite(source, property, stack) {
-      if (!property || !matchStackTrace(stack, new Error().stack)) {
+    function abortOnPropertyWrite(source, property) {
+      if (!property) {
         return;
       }
 
@@ -1615,7 +1607,7 @@
     }
     abortOnPropertyWrite.names = ['abort-on-property-write', // aliases are needed for matching the related scriptlet converted into our syntax
     'abort-on-property-write.js', 'ubo-abort-on-property-write.js', 'aopw.js', 'ubo-aopw.js', 'ubo-abort-on-property-write', 'ubo-aopw', 'abp-abort-on-property-write'];
-    abortOnPropertyWrite.injections = [randomId, setPropertyAccess, getPropertyInChain, createOnErrorHandler, hit, toRegExp, matchStackTrace];
+    abortOnPropertyWrite.injections = [randomId, setPropertyAccess, getPropertyInChain, createOnErrorHandler, hit];
 
     /* eslint-disable max-len */
 
@@ -1953,7 +1945,7 @@
         return shouldPrevent;
       };
 
-      var legachyIntervalWrapper = function legachyIntervalWrapper(callback, interval) {
+      var legacyIntervalWrapper = function legacyIntervalWrapper(callback, interval) {
         var shouldPrevent = false; // https://github.com/AdguardTeam/Scriptlets/issues/105
 
         var cbString = String(callback);
@@ -1986,7 +1978,7 @@
 
         if (shouldLog) {
           hit(source);
-          log("setTimeout(".concat(cbString, ", ").concat(interval, ")"));
+          log("setInterval(".concat(cbString, ", ").concat(interval, ")"));
         } else {
           shouldPrevent = getShouldPrevent(cbString, interval);
         }
@@ -2002,7 +1994,7 @@
       var setIntervalHandler = {
         apply: handlerWrapper
       };
-      window.setInterval = isProxySupported ? new Proxy(window.setInterval, setIntervalHandler) : legachyIntervalWrapper;
+      window.setInterval = isProxySupported ? new Proxy(window.setInterval, setIntervalHandler) : legacyIntervalWrapper;
     }
     preventSetInterval.names = ['prevent-setInterval', // aliases are needed for matching the related scriptlet converted into our syntax
     'no-setInterval-if.js', // new implementation of setInterval-defuser.js
@@ -2033,7 +2025,7 @@
      * If do not start with `!`, the stringified callback will be matched.
      * - `delay` - optional, number of seconds. If not set, scriptlet will return `null`,
      * otherwise valid sham window object as injected `iframe` will be returned
-     * for accessing it's methods (blur(), focus() etc.) and will be removed after the delay.
+     * for accessing its methods (blur(), focus() etc.) and will be removed after the delay.
      * - `replacement` - optional, string; one of the predefined constants:
      *     - `obj` - for returning an object instead of default iframe;
      *        for cases when the page requires a valid `window` instance to be returned
@@ -2066,7 +2058,7 @@
      * - `replacement` - optional, string to return prop value or property instead of window.open; defaults to return noopFunc.
      * **Examples**
      * ```
-     *     example.org#%#//scriptlet('prevent-window-open', '1', '/example\./'
+     *     example.org#%#//scriptlet('prevent-window-open', '1', '/example\./')
      *     example.org#%#//scriptlet('prevent-window-open', '0', 'example')
      *     example.org#%#//scriptlet('prevent-window-open', '', '', 'trueFunc')
      *     example.org#%#//scriptlet('prevent-window-open', '1', '', '{propName=noopFunc}')
@@ -2147,6 +2139,12 @@
               Object.defineProperty(popup, 'closed', {
                 value: false
               });
+              Object.defineProperty(popup, 'opener', {
+                value: window
+              });
+              Object.defineProperty(popup, 'frameElement', {
+                value: null
+              });
             } else {
               var nativeGetter = decoy.contentWindow && decoy.contentWindow.get;
               Object.defineProperty(decoy, 'contentWindow', {
@@ -2165,7 +2163,9 @@
         return nativeOpen.apply(window, [url].concat(args));
       };
 
-      window.open = isNewSyntax ? newOpenWrapper : oldOpenWrapper;
+      window.open = isNewSyntax ? newOpenWrapper : oldOpenWrapper; // Protect window.open from native code check
+
+      window.open.toString = nativeOpen.toString.bind(nativeOpen);
     }
     preventWindowOpen.names = ['prevent-window-open', // aliases are needed for matching the related scriptlet converted into our syntax
     'window.open-defuser.js', 'ubo-window.open-defuser.js', 'ubo-window.open-defuser', 'nowoif.js', 'ubo-nowoif.js', 'ubo-nowoif'];
@@ -2374,14 +2374,25 @@
      *
      * **Examples**
      * ```
-     * ! window.firstConst === false // this comparision will return false
-     * example.org#%#//scriptlet('set-constant', 'firstConst', 'false')
+     * ! Any access to `window.first` will return `false`
+     * example.org#%#//scriptlet('set-constant', 'first', 'false')
      *
-     * ! window.second() === trueFunc // 'second' call will return true
-     * example.org#%#//scriptlet('set-constant', 'secondConst', 'trueFunc')
+     * ✔ window.first === false
+     * ```
      *
-     * ! document.third() === falseFunc  // 'third' call will return false if the method is related to checking.js
-     * example.org#%#//scriptlet('set-constant', 'secondConst', 'trueFunc', 'checking.js')
+     * ```
+     * ! Any call to `window.second()` will return `true`
+     * example.org#%#//scriptlet('set-constant', 'second', 'trueFunc')
+     *
+     * ✔ window.second() === true
+     * ✔ window.second.toString() === "function trueFunc() {return true;}"
+     * ```
+     *
+     * ```
+     * ! Any call to `document.third()` will return `true` if the method is related to `checking.js`
+     * example.org#%#//scriptlet('set-constant', 'document.third', 'trueFunc', 'checking.js')
+     *
+     * ✔ document.third() === true  // if the condition described above is met
      * ```
      */
 
@@ -2701,6 +2712,10 @@
       var signatures = [['blockadblock'], ['babasbm'], [/getItem\('babn'\)/], ['getElementById', 'String.fromCharCode', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', 'charAt', 'DOMContentLoaded', 'AdBlock', 'addEventListener', 'doScroll', 'fromCharCode', '<<2|r>>4', 'sessionStorage', 'clientWidth', 'localStorage', 'Math', 'random']];
 
       var check = function check(str) {
+        if (typeof str !== 'string') {
+          return false;
+        }
+
         for (var i = 0; i < signatures.length; i += 1) {
           var tokens = signatures[i];
           var match = 0;
@@ -3291,8 +3306,8 @@
 
     /* eslint-enable max-len */
 
-    function debugOnPropertyRead(source, property, stack) {
-      if (!property || !matchStackTrace(stack, new Error().stack)) {
+    function debugOnPropertyRead(source, property) {
+      if (!property) {
         return;
       }
 
@@ -3337,7 +3352,7 @@
       window.onerror = createOnErrorHandler(rid).bind();
     }
     debugOnPropertyRead.names = ['debug-on-property-read'];
-    debugOnPropertyRead.injections = [randomId, setPropertyAccess, getPropertyInChain, createOnErrorHandler, hit, toRegExp, matchStackTrace, noopFunc];
+    debugOnPropertyRead.injections = [randomId, setPropertyAccess, getPropertyInChain, createOnErrorHandler, hit, noopFunc];
 
     /* eslint-disable max-len */
 
@@ -3358,8 +3373,8 @@
 
     /* eslint-enable max-len */
 
-    function debugOnPropertyWrite(source, property, stack) {
-      if (!property || !matchStackTrace(stack, new Error().stack)) {
+    function debugOnPropertyWrite(source, property) {
+      if (!property) {
         return;
       }
 
@@ -3403,7 +3418,7 @@
       window.onerror = createOnErrorHandler(rid).bind();
     }
     debugOnPropertyWrite.names = ['debug-on-property-write'];
-    debugOnPropertyWrite.injections = [randomId, setPropertyAccess, getPropertyInChain, createOnErrorHandler, hit, toRegExp, matchStackTrace];
+    debugOnPropertyWrite.injections = [randomId, setPropertyAccess, getPropertyInChain, createOnErrorHandler, hit];
 
     /* eslint-disable max-len */
 
@@ -3506,11 +3521,15 @@
      *
      * **Syntax**
      * ```
-     * example.org#%#//scriptlet('remove-attr', attrs[, selector])
+     * example.org#%#//scriptlet('remove-attr', attrs[, selector, applying])
      * ```
      *
      * - `attrs` — required, attribute or list of attributes joined by '|'
      * - `selector` — optional, CSS selector, specifies DOM nodes from which the attributes will be removed
+     * - `applying` — optional, one or more space-separated flags that describe the way scriptlet apply, defaults to 'asap stay'; possible flags:
+     *     - `asap` — runs as fast as possible **once**
+     *     - `complete` — runs **once** after the whole page has been loaded
+     *     - `stay` — as fast as possible **and** stays on the page observing possible DOM changes
      *
      * **Examples**
      * 1.  Removes by attribute
@@ -3542,11 +3561,18 @@
      *         <div class="inner">Some text</div>
      *     </div>
      *     ```
+     *
+     *  3. Using flags
+     *     ```
+     *     example.org#%#//scriptlet('remove-attr', 'example', 'html', 'asap complete')
+     *     ```
      */
 
     /* eslint-enable max-len */
 
     function removeAttr(source, attrs, selector) {
+      var applying = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : 'asap stay';
+
       if (!attrs) {
         return;
       }
@@ -3572,9 +3598,45 @@
         }
       };
 
-      rmattr(); // 'true' for observing attributes
+      var FLAGS_DIVIDER = ' ';
+      var ASAP_FLAG = 'asap';
+      var COMPLETE_FLAG = 'complete';
+      var STAY_FLAG = 'stay';
+      var VALID_FLAGS = [STAY_FLAG, ASAP_FLAG, COMPLETE_FLAG];
+      /* eslint-disable no-restricted-properties */
 
-      observeDOMChanges(rmattr, true);
+      var passedFlags = applying.trim().split(FLAGS_DIVIDER).filter(function (f) {
+        return VALID_FLAGS.indexOf(f) !== -1;
+      });
+
+      var run = function run() {
+        rmattr();
+
+        if (!passedFlags.indexOf(STAY_FLAG) !== -1) {
+          return;
+        } // 'true' for observing attributes
+
+
+        observeDOMChanges(rmattr, true);
+      };
+
+      if (passedFlags.indexOf(ASAP_FLAG) !== -1) {
+        rmattr();
+      }
+
+      if (document.readyState !== 'complete' && passedFlags.indexOf(COMPLETE_FLAG) !== -1) {
+        window.addEventListener('load', run, {
+          once: true
+        });
+      } else if (passedFlags.indexOf(STAY_FLAG) !== -1) {
+        // Do not call rmattr() twice for 'asap stay' flag
+        if (passedFlags.length === 1) {
+          rmattr();
+        } // 'true' for observing attributes
+
+
+        observeDOMChanges(rmattr, true);
+      }
     }
     removeAttr.names = ['remove-attr', // aliases are needed for matching the related scriptlet converted into our syntax
     'remove-attr.js', 'ubo-remove-attr.js', 'ra.js', 'ubo-ra.js', 'ubo-remove-attr', 'ubo-ra'];
@@ -3594,12 +3656,16 @@
      *
      * **Syntax**
      * ```
-     * example.org#%#//scriptlet('remove-class', classes[, selector])
+     * example.org#%#//scriptlet('remove-class', classes[, selector, applying])
      * ```
      *
      * - `classes` — required, class or list of classes separated by '|'
      * - `selector` — optional, CSS selector, specifies DOM nodes from which the classes will be removed.
      * If there is no `selector`, each class of `classes` independently will be removed from all nodes which has one
+     * - `applying` — optional, one or more space-separated flags that describe the way scriptlet apply, defaults to 'asap stay'; possible flags:
+     *     - `asap` — runs as fast as possible **once**
+     *     - `complete` — runs **once** after the whole page has been loaded
+     *     - `stay` — as fast as possible **and** stays on the page observing possible DOM changes
      *
      * **Examples**
      * 1.  Removes by classes
@@ -3635,11 +3701,18 @@
      *         <div class="inner bad">Some text</div>
      *     </div>
      *     ```
+     *
+     *  3. Using flags
+     *     ```
+     *     example.org#%#//scriptlet('remove-class', 'branding', 'div[class^="inner"]', 'asap complete')
+     *     ```
      */
 
     /* eslint-enable max-len */
 
     function removeClass(source, classNames, selector) {
+      var applying = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : 'asap stay';
+
       if (!classNames) {
         return;
       }
@@ -3687,11 +3760,48 @@
         }
       };
 
-      removeClassHandler();
-      var CLASS_ATTR_NAME = ['class']; // 'true' for observing attributes
-      // 'class' for observing only classes
+      var CLASS_ATTR_NAME = ['class'];
+      var FLAGS_DIVIDER = ' ';
+      var ASAP_FLAG = 'asap';
+      var COMPLETE_FLAG = 'complete';
+      var STAY_FLAG = 'stay';
+      var VALID_FLAGS = [STAY_FLAG, ASAP_FLAG, COMPLETE_FLAG];
+      /* eslint-disable no-restricted-properties */
 
-      observeDOMChanges(removeClassHandler, true, CLASS_ATTR_NAME);
+      var passedFlags = applying.trim().split(FLAGS_DIVIDER).filter(function (f) {
+        return VALID_FLAGS.indexOf(f) !== -1;
+      });
+
+      var run = function run() {
+        removeClassHandler();
+
+        if (!passedFlags.indexOf(STAY_FLAG) !== -1) {
+          return;
+        } // 'true' for observing attributes
+        // 'class' for observing only classes
+
+
+        observeDOMChanges(removeClassHandler, true, CLASS_ATTR_NAME);
+      };
+
+      if (passedFlags.indexOf(ASAP_FLAG) !== -1) {
+        removeClassHandler();
+      }
+
+      if (document.readyState !== 'complete' && passedFlags.indexOf(COMPLETE_FLAG) !== -1) {
+        window.addEventListener('load', run, {
+          once: true
+        });
+      } else if (passedFlags.indexOf(STAY_FLAG) !== -1) {
+        // Do not call removeClassHandler() twice for 'asap stay' flag
+        if (passedFlags.length === 1) {
+          removeClassHandler();
+        } // 'true' for observing attributes
+        // 'class' for observing only classes
+
+
+        observeDOMChanges(removeClassHandler, true, CLASS_ATTR_NAME);
+      }
     }
     removeClass.names = ['remove-class', // aliases are needed for matching the related scriptlet converted into our syntax
     'remove-class.js', 'ubo-remove-class.js', 'rc.js', 'ubo-rc.js', 'ubo-remove-class', 'ubo-rc'];
@@ -3994,7 +4104,7 @@
      *     example.org#%#//scriptlet('json-prune', 'a.b', 'adpath.url.first')
      *     ```
      *
-     * 4. Removes property `content.ad` from the results of JSON.parse call it's error stack trace contains `test.js`
+     * 4. Removes property `content.ad` from the results of JSON.parse call if its error stack trace contains `test.js`
      *     ```
      *     example.org#%#//scriptlet('json-prune', 'content.ad', '', 'test.js')
      *     ```
@@ -4261,7 +4371,7 @@
      *
      * **Examples**
      * ```
-     * example.org#%#//scriptlet('set-cookie', 'ReadlyCookieConsent', '1'
+     * example.org#%#//scriptlet('set-cookie', 'ReadlyCookieConsent', '1')
      *
      * example.org#%#//scriptlet('set-cookie', 'gdpr-settings-cookie', 'true')
      * ```
@@ -4797,6 +4907,317 @@
     setSessionStorageItem.names = ['set-session-storage-item'];
     setSessionStorageItem.injections = [hit, nativeIsNaN];
 
+    /* eslint-disable max-len */
+
+    /**
+     * @scriptlet abort-on-stack-trace
+     *
+     * @description
+     * Aborts a script when it attempts to utilize (read or write to) the specified property and it's error stack trace contains given value.
+     *
+     * Related UBO scriptlet:
+     * https://github.com/gorhill/uBlock-for-firefox-legacy/commit/7099186ae54e70b588d5e99554a05d783cabc8ff
+     *
+     * **Syntax**
+     * ```
+     * example.com#%#//scriptlet('abort-on-stack-trace', property, stack)
+     * ```
+     *
+     * - `property` - required, path to a property. The property must be attached to window.
+     * - `stack` - required, string that must match the current function call stack trace.
+     *
+     * **Examples**
+     * ```
+     * ! Aborts script when it tries to access `window.Ya` and it's error stack trace contains `test.js`
+     * example.org#%#//scriptlet('abort-on-stack-trace', 'Ya', 'test.js')
+     *
+     * ! Aborts script when it tries to access `window.Ya.videoAd` and it's error stack trace contains `test.js`
+     * example.org#%#//scriptlet('abort-on-stack-trace', 'Ya.videoAd', 'test.js')
+     *
+     * ! Aborts script when stack trace matches with any of these parameters
+     * example.org#%#//scriptlet('abort-on-stack-trace', 'Ya', 'yandexFuncName')
+     * example.org#%#//scriptlet('abort-on-stack-trace', 'Ya', 'yandexScriptName')
+     * ```
+     */
+
+    /* eslint-enable max-len */
+
+    function abortOnStacktrace(source, property, stack) {
+      if (!property || !stack) {
+        return;
+      }
+
+      var rid = randomId();
+
+      var abort = function abort() {
+        hit(source);
+        throw new ReferenceError(rid);
+      };
+
+      var setChainPropAccess = function setChainPropAccess(owner, property) {
+        var chainInfo = getPropertyInChain(owner, property);
+        var base = chainInfo.base;
+        var prop = chainInfo.prop,
+            chain = chainInfo.chain;
+
+        if (chain) {
+          var setter = function setter(a) {
+            base = a;
+
+            if (a instanceof Object) {
+              setChainPropAccess(a, chain);
+            }
+          };
+
+          Object.defineProperty(owner, prop, {
+            get: function get() {
+              return base;
+            },
+            set: setter
+          });
+          return;
+        }
+
+        var value = base[prop];
+        setPropertyAccess(base, prop, {
+          get: function get() {
+            if (matchStackTrace(stack, new Error().stack)) {
+              abort();
+            }
+
+            return value;
+          },
+          set: function set(newValue) {
+            if (matchStackTrace(stack, new Error().stack)) {
+              abort();
+            }
+
+            value = newValue;
+          }
+        });
+      };
+
+      setChainPropAccess(window, property);
+      window.onerror = createOnErrorHandler(rid).bind();
+    }
+    abortOnStacktrace.names = ['abort-on-stack-trace', // aliases are needed for matching the related scriptlet converted into our syntax
+    'abort-on-stack-trace.js', 'ubo-abort-on-stack-trace.js', 'aost.js', 'ubo-aost.js', 'ubo-abort-on-stack-trace', 'ubo-aost', 'abp-abort-on-stack-trace'];
+    abortOnStacktrace.injections = [randomId, toRegExp, setPropertyAccess, getPropertyInChain, createOnErrorHandler, hit, matchStackTrace];
+
+    /* eslint-disable max-len */
+
+    /**
+     * @scriptlet log-on-stack-trace
+     *
+     * @description
+     * This scriptlet is basically the same as [abort-on-stack-trace](#abort-on-stack-trace), but instead of aborting it logs:
+     * - function and source script names pairs that access the given property
+     * - was that get or set attempt
+     * - script being injected or inline
+     *
+     * **Syntax**
+     * ```
+     * example.com#%#//scriptlet('log-on-stack-trace', 'property')
+     * ```
+     *
+     * - `property` - required, path to a property. The property must be attached to window.
+     */
+
+    /* eslint-enable max-len */
+
+    function logOnStacktrace(source, property) {
+      if (!property) {
+        return;
+      }
+
+      var refineStackTrace = function refineStackTrace(stackString) {
+        // Split stack trace string by lines and remove first two elements ('Error' and getter call)
+        // Remove '    at ' at the start of each string
+        var stackSteps = stackString.split('\n').slice(2).map(function (line) {
+          return line.replace(/ {4}at /, '');
+        }); // Trim each line extracting funcName : fullPath pair
+
+        var logInfoArray = stackSteps.map(function (line) {
+          var funcName;
+          var funcFullPath;
+          /* eslint-disable-next-line  no-useless-escape */
+
+          var reg = /\(([^\)]+)\)/;
+
+          if (line.match(reg)) {
+            funcName = line.split(' ').slice(0, -1).join(' ');
+            /* eslint-disable-next-line  prefer-destructuring, no-useless-escape */
+
+            funcFullPath = line.match(reg)[1];
+          } else {
+            // For when func name is not available
+            funcName = 'function name is not available';
+            funcFullPath = line;
+          }
+
+          return [funcName, funcFullPath];
+        }); // Convert array into object for better display using console.table
+
+        var logInfoObject = {};
+        logInfoArray.forEach(function (pair) {
+          /* eslint-disable-next-line  prefer-destructuring */
+          logInfoObject[pair[0]] = pair[1];
+        });
+        return logInfoObject;
+      };
+
+      var setChainPropAccess = function setChainPropAccess(owner, property) {
+        var chainInfo = getPropertyInChain(owner, property);
+        var base = chainInfo.base;
+        var prop = chainInfo.prop,
+            chain = chainInfo.chain;
+
+        if (chain) {
+          var setter = function setter(a) {
+            base = a;
+
+            if (a instanceof Object) {
+              setChainPropAccess(a, chain);
+            }
+          };
+
+          Object.defineProperty(owner, prop, {
+            get: function get() {
+              return base;
+            },
+            set: setter
+          });
+          return;
+        }
+
+        var value = base[prop];
+        /* eslint-disable no-console, compat/compat */
+
+        setPropertyAccess(base, prop, {
+          get: function get() {
+            hit(source);
+            console.log("%cGet %c".concat(prop), 'color:red;', 'color:green;');
+            console.table(refineStackTrace(new Error().stack));
+            return value;
+          },
+          set: function set(newValue) {
+            hit(source);
+            console.log("%cSet %c".concat(prop), 'color:red;', 'color:green;');
+            console.table(refineStackTrace(new Error().stack));
+            value = newValue;
+          }
+        });
+        /* eslint-enable no-console, compat/compat */
+      };
+
+      setChainPropAccess(window, property);
+    }
+    logOnStacktrace.names = ['log-on-stack-trace'];
+    logOnStacktrace.injections = [randomId, toRegExp, setPropertyAccess, getPropertyInChain, createOnErrorHandler, hit];
+
+    /* eslint-disable max-len */
+
+    /**
+     * @scriptlet prevent-xhr
+     *
+     * @description
+     * Prevents `xhr` calls if **all** given parameters match.
+     *
+     * Related UBO scriptlet:
+     * https://github.com/gorhill/uBlock/wiki/Resources-Library#no-xhr-ifjs-
+     *
+     * **Syntax**
+     * ```
+     * example.org#%#//scriptlet('prevent-xhr'[, propsToMatch])
+     * ```
+     *
+     * - propsToMatch - optional, string of space-separated properties to match; possible props:
+     *   - string or regular expression for matching the URL passed to `.open()` call; empty string or wildcard * for all `.open()` calls match
+     *   - colon-separated pairs name:value where
+     *     - name is XMLHttpRequest object property name
+     *     - value is string or regular expression for matching the value of the option passed to `.open()` call
+     *
+     * > Usage with no arguments will log XMLHttpRequest objects to browser console;
+     * which is usefull for debugging but permitted for production filter lists.
+     *
+     * **Examples**
+     * 1. Log all XMLHttpRequests
+     *     ```
+     *     example.org#%#//scriptlet('prevent-xhr')
+     *     ```
+     *
+     * 2. Prevent all XMLHttpRequests
+     *     ```
+     *     example.org#%#//scriptlet('prevent-xhr', '*')
+     *     example.org#%#//scriptlet('prevent-xhr', '')
+     *     ```
+     *
+     * 3. Prevent XMLHttpRequests for specific url
+     *     ```
+     *     example.org#%#//scriptlet('prevent-xhr', 'example.org')
+     *     ```
+     *
+     * 4. Prevent XMLHttpRequests for specific request method
+     *     ```
+     *     example.org#%#//scriptlet('prevent-xhr', 'method:HEAD')
+     *     ```
+     *
+     * 5. Prevent XMLHttpRequests for specific url and specified request methods
+     *     ```
+     *     example.org#%#//scriptlet('prevent-xhr', 'example.org method:/HEAD|GET/')
+     *     ```
+     */
+
+    /* eslint-enable max-len */
+
+    function preventXHR(source, propsToMatch) {
+      // do nothing if browser does not support or Proxy (e.g. Internet Explorer)
+      // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy
+      if (typeof Proxy === 'undefined') {
+        return;
+      }
+
+      var handlerWrapper = function handlerWrapper(target, thisArg, args) {
+        var shouldPrevent = false; // Get method and url from .open()
+
+        var xhrData = {
+          method: args[0],
+          url: args[1]
+        };
+
+        if (typeof propsToMatch === 'undefined') {
+          // Log if no propsToMatch given
+          var logMessage = "log: xhr( ".concat(objectToString(xhrData), " )");
+          hit(source, logMessage);
+        } else if (propsToMatch === '' || propsToMatch === getWildcardSymbol()) {
+          // Prevent all fetch calls
+          shouldPrevent = true;
+        } else {
+          var matchData = convertMatchPropsToObj(propsToMatch); // prevent only if all props match
+
+          shouldPrevent = Object.keys(matchData).every(function (matchKey) {
+            var matchValue = matchData[matchKey];
+            return Object.prototype.hasOwnProperty.call(xhrData, matchKey) && matchValue.test(xhrData[matchKey]);
+          });
+        }
+
+        if (shouldPrevent) {
+          hit(source);
+          return undefined;
+        }
+
+        return Reflect.apply(target, thisArg, args);
+      };
+
+      var xhrHandler = {
+        apply: handlerWrapper
+      };
+      XMLHttpRequest.prototype.open = new Proxy(XMLHttpRequest.prototype.open, xhrHandler);
+    }
+    preventXHR.names = ['prevent-xhr', // aliases are needed for matching the related scriptlet converted into our syntax
+    'no-xhr-if.js', 'ubo-no-xhr-if.js', 'ubo-no-xhr-if'];
+    preventXHR.injections = [hit, objectToString, getWildcardSymbol, convertMatchPropsToObj, toRegExp, isEmptyObject, getObjectEntries];
+
     /**
      * This file must export all scriptlets which should be accessible
      */
@@ -4841,7 +5262,10 @@
         noFloc: noFloc,
         preventFetch: preventFetch,
         setLocalStorageItem: setLocalStorageItem,
-        setSessionStorageItem: setSessionStorageItem
+        setSessionStorageItem: setSessionStorageItem,
+        abortOnStacktrace: abortOnStacktrace,
+        logOnStacktrace: logOnStacktrace,
+        preventXHR: preventXHR
     });
 
     /**
@@ -5997,7 +6421,7 @@
       for (var i = 0; i < adElems.length; i += 1) {
         var adElemChildNodes = adElems[i].childNodes;
         var childNodesQuantity = adElemChildNodes.length; // childNodes of .adsbygoogle can be defined if scriptlet was executed before
-        // so we should check are that childNodes exactly defined by us
+        // so we should check that childNodes are exactly defined by us
         // TODO: remake after scriptlets context developing in 1.3
 
         var areIframesDefined = false;
@@ -6005,8 +6429,8 @@
         if (childNodesQuantity > 0) {
           // it should be only 2 child iframes if scriptlet was executed
           areIframesDefined = childNodesQuantity === 2 // the first of child nodes should be aswift iframe
-          && adElemChildNodes[0].tagName.toLowerCase() === 'iframe' && adElemChildNodes[0].id.indexOf(ASWIFT_IFRAME_MARKER) > -1 // the second of child nodes should be google_ads iframe
-          && adElemChildNodes[1].tagName.toLowerCase() === 'iframe' && adElemChildNodes[1].id.indexOf(GOOGLE_ADS_IFRAME_MARKER) > -1;
+          && adElemChildNodes[0].nodeName.toLowerCase() === 'iframe' && adElemChildNodes[0].id.indexOf(ASWIFT_IFRAME_MARKER) > -1 // the second of child nodes should be google_ads iframe
+          && adElemChildNodes[1].nodeName.toLowerCase() === 'iframe' && adElemChildNodes[1].id.indexOf(GOOGLE_ADS_IFRAME_MARKER) > -1;
         }
 
         if (!areIframesDefined) {
@@ -6501,6 +6925,53 @@
     Matomo.names = ['matomo'];
     Matomo.injections = [hit, noopFunc];
 
+    /* eslint-disable func-names */
+    /**
+     * @redirect fingerprintjs
+     *
+     * @description
+     * Mocks FingerprintJS.
+     * https://github.com/fingerprintjs
+     *
+     * Related UBO redirect resource:
+     * https://github.com/gorhill/uBlock/commit/33a18c3a1eb101470c43979a41d8adef3e21208d
+     *
+     * **Example**
+     * ```
+     * ||the-japan-news.com/modules/js/lib/fgp/fingerprint2.js$script,redirect=fingerprintjs
+     * ```
+     */
+
+    function Fingerprintjs(source) {
+      var browserId = '';
+
+      for (var i = 0; i < 8; i += 1) {
+        browserId += (Math.random() * 0x10000 + 0x1000).toString(16).slice(-4);
+      }
+
+      var Fingerprint = function Fingerprint() {};
+
+      Fingerprint.get = function (options, callback) {
+        if (!callback) {
+          callback = options;
+        }
+
+        setTimeout(function () {
+          if (callback) {
+            callback(browserId, []);
+          }
+        }, 1);
+      };
+
+      Fingerprint.prototype = {
+        get: Fingerprint.get
+      };
+      window.Fingerprint2 = Fingerprint;
+      hit(source);
+    }
+    Fingerprintjs.names = ['fingerprintjs', 'ubo-fingerprint2.js', 'fingerprintjs.js'];
+    Fingerprintjs.injections = [hit, noopFunc];
+
     var redirectsList = /*#__PURE__*/Object.freeze({
         __proto__: null,
         noeval: noeval,
@@ -6516,7 +6987,8 @@
         setPopadsDummy: setPopadsDummy,
         preventPopadsNet: preventPopadsNet,
         AmazonApstag: AmazonApstag,
-        Matomo: Matomo
+        Matomo: Matomo,
+        Fingerprintjs: Fingerprintjs
     });
 
     function _classCallCheck(instance, Constructor) {
