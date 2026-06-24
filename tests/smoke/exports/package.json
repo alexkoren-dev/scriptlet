@@ -6,7 +6,7 @@
   "author": "Adguard Software Ltd.",
   "type": "module",
   "scripts": {
-    "start": "tsc --noEmit && tsx root-exports.ts && tsx specific-exports.ts",
+    "start": "node init && tsc --noEmit && tsx root-exports.ts && tsx specific-exports.ts",
     "test": "test.sh"
   }
 }

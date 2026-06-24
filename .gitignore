@@ -1,7 +1,5 @@
 .DS_Store
-.env
 .idea/
-.vscode/
 *.iml
 node_modules/
 private
@@ -23,3 +21,4 @@ dist/
 
 # SDD specs
 specs/.current/
+config.bat
